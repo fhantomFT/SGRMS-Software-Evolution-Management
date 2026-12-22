@@ -41,7 +41,14 @@ android {
     }
 }
 
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
+android.sourceSets["androidTest"].assets.srcDir("$projectDir/schemas")
+
 dependencies {
+    androidTestImplementation("androidx.room:room-testing:2.6.1")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)

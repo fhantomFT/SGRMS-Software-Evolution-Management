@@ -285,7 +285,7 @@ private fun SubjectCard(
                     )
 
                     Text(
-                        text = subject.description
+                        text = "Credit hours: ${subject.creditHours}\n${subject.description}".trimEnd()
                     )
                 }
             }

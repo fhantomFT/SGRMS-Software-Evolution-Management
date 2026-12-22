@@ -45,6 +45,9 @@ fun AddSubjectScreen(
         mutableStateOf("")
     }
 
+    var credits by remember { mutableStateOf("3") }
+    val hours = credits.toIntOrNull()?.takeIf { it in 1..6 }
+
     var description by remember {
         mutableStateOf("")
     }
@@ -126,6 +129,18 @@ fun AddSubjectScreen(
                     )
 
                     OutlinedTextField(
+                        value = credits,
+                        onValueChange = { credits = it },
+                        label = { Text("Credit Hours") },
+                        supportingText = { Text("Enter a whole number from 1 to 6") },
+                        isError = hours == null,
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    OutlinedTextField(
                         value = description,
                         onValueChange = {
                             description = it
@@ -149,6 +164,7 @@ fun AddSubjectScreen(
             ) {
 
                 Button(
+                    enabled = hours != null,
                     modifier = Modifier.weight(1f),
 
                     colors =
@@ -162,7 +178,8 @@ fun AddSubjectScreen(
                             Subject(
                                 subjectCode = subjectCode,
                                 subjectName = subjectName,
-                                description = description
+                                description = description,
+                                creditHours = hours ?: return@Button
                             )
                         )
                     }
