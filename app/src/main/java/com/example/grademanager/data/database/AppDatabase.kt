@@ -15,8 +15,8 @@ import com.example.grademanager.data.entity.Subject
         Subject::class,
         Grade::class
     ],
-    version = 3,
-    exportSchema = false
+    version = 4,
+    exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
 

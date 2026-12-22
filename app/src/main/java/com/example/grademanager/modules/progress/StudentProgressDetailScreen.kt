@@ -33,7 +33,9 @@ import com.example.grademanager.viewmodel.SubjectViewModel
 import androidx.compose.ui.platform.LocalContext
 import com.example.grademanager.utils.PdfReportGenerator
 import android.content.Intent
-import android.net.Uri
+import com.example.grademanager.domain.asPoints
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.horizontalScroll
 import androidx.core.content.FileProvider
 import com.example.grademanager.domain.GradeCalculator
 
@@ -80,6 +82,10 @@ fun StudentProgressDetailScreen(
         grades.filter {
             it.studentId == studentId
         }
+
+    val transcript = remember(studentGrades, subjects) {
+        GradeCalculator.calculate(studentGrades, subjects)
+    }
 
     val averageScore =
         studentGrades
@@ -337,7 +343,35 @@ fun StudentProgressDetailScreen(
                         Modifier.height(20.dp)
                 )
 
-                val chartLabels =
+                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
+                Column(Modifier.padding(16.dp)) {
+                    SectionTitle("Academic Transcript")
+                    Text("CGPA  ${transcript.cgpa.asPoints()}   /   4.00",
+                        color = PrimaryNavy, style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold)
+                    Text("Total credit hours: ${transcript.credits}")
+                    if (transcript.terms.isEmpty()) Text("No graded subjects available.")
+                    if (transcript.excluded > 0) {
+                        Text("${transcript.excluded} result(s) excluded due to missing subjects or invalid scores.",
+                            color = MaterialTheme.colorScheme.error)
+                    }
+                    transcript.terms.forEach { period ->
+                        HorizontalDivider(Modifier.padding(vertical = 12.dp))
+                        Text("${period.year} • ${period.term}", fontWeight = FontWeight.Bold)
+                        Text("GPA ${period.gpa.asPoints()}   •   ${period.credits} credit hours", color = PrimaryNavy)
+                        period.courses.forEach { course ->
+                            Spacer(Modifier.height(10.dp))
+                            Text("${course.subject.subjectCode}  ${course.subject.subjectName}")
+                            Text("${course.subject.creditHours} cr   •   ${course.score}   •   ${course.letter} (${course.letter.points.toDouble().asPoints()})",
+                                style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(20.dp))
+
+            val chartLabels =
                     studentGrades.map { grade ->
 
                         subjects.find {
@@ -374,8 +408,7 @@ fun StudentProgressDetailScreen(
                                         PdfReportGenerator.generateReportCard(
                                             context = context,
                                             student = student,
-                                            grades = studentGrades,
-                                            subjects = subjects,
+                                            transcript = transcript,
                                             averageScore = averageScore,
                                             performanceRating = performanceRating
                                         )
@@ -533,7 +566,7 @@ private fun ReportRow(
             Arrangement.SpaceBetween
     ) {
 
-        Text(label)
+        Text(label, modifier = Modifier.weight(1f))
 
         Text(
             text = value,
@@ -552,6 +585,7 @@ private fun SubjectPerformanceChart(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
             .height(260.dp),
 
         horizontalArrangement =

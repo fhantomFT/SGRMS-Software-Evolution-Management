@@ -1,5 +1,6 @@
 package com.example.grademanager.data.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -13,5 +14,12 @@ data class Subject(
 
     val subjectName: String,
 
-    val description: String = ""
-)
+    val description: String = "",
+
+    @ColumnInfo(name = "credit_hours", defaultValue = "3")
+    val creditHours: Int = 3
+) {
+    init {
+        require(creditHours in 1..6)
+    }
+}
