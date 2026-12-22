@@ -38,7 +38,12 @@ import androidx.navigation.navArgument
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.example.grademanager.data.entity.UserRole
 import com.example.grademanager.modules.subjects.SubjectListScreen
+import com.example.grademanager.modules.users.ManageUsersScreen
+import com.example.grademanager.utils.AccessPolicy
+import com.example.grademanager.viewmodel.AuthViewModel
+import com.example.grademanager.viewmodel.AuthViewModelFactory
 import com.example.grademanager.modules.subjects.AddSubjectScreen
 import com.example.grademanager.modules.subjects.EditSubjectScreen
 import com.example.grademanager.viewmodel.SubjectViewModel
@@ -128,6 +133,24 @@ class MainActivity : ComponentActivity() {
                             )
                     )
 
+                val authViewModel: AuthViewModel =
+                    viewModel(
+                        factory =
+                            AuthViewModelFactory(
+                                AppContainer.provideAuthRepository(
+                                    context
+                                )
+                            )
+                    )
+
+                val authState by
+                authViewModel.state.collectAsState()
+
+                val currentUser = authState.currentUser
+
+                val isAdmin =
+                    currentUser?.role == UserRole.ADMIN
+
                 val navController = rememberNavController()
 
                 val scope = rememberCoroutineScope()
@@ -144,6 +167,39 @@ class MainActivity : ComponentActivity() {
 
                 val currentRoute =
                     navBackStackEntry?.destination?.route
+
+                // Every login, logout and access decision goes through here.
+                // It also covers Android restoring an old screen after the
+                // process was killed and the session was lost.
+                LaunchedEffect(currentUser, currentRoute) {
+
+                    val route = currentRoute ?: return@LaunchedEffect
+
+                    when {
+
+                        currentUser == null &&
+                                !AccessPolicy.isPublic(route) ->
+                            navController.navigate("login") {
+                                popUpTo(0) {
+                                    inclusive = true
+                                }
+                                launchSingleTop = true
+                            }
+
+                        currentUser != null && route == "login" ->
+                            navController.navigate("dashboard") {
+                                popUpTo("login") {
+                                    inclusive = true
+                                }
+                            }
+
+                        !AccessPolicy.canOpen(
+                            currentUser?.role,
+                            route
+                        ) ->
+                            navController.popBackStack()
+                    }
+                }
 
                 val showBottomBar =
                     currentRoute != "login" &&
@@ -251,15 +307,7 @@ class MainActivity : ComponentActivity() {
                         composable("login") {
 
                             LoginScreen(
-                                onLoginSuccess = {
-
-                                    navController.navigate("dashboard") {
-
-                                        popUpTo("login") {
-                                            inclusive = true
-                                        }
-                                    }
-                                }
+                                authViewModel = authViewModel
                             )
                         }
 
@@ -267,6 +315,8 @@ class MainActivity : ComponentActivity() {
 
                             DashboardScreen(
                                 dashboardViewModel = dashboardViewModel,
+
+                                currentUser = currentUser,
 
                                 onStudentsClick = {
                                     navController.navigate("students")
@@ -298,15 +348,7 @@ class MainActivity : ComponentActivity() {
                                 },
 
                                 onLogout = {
-
-                                    navController.navigate("login") {
-
-                                        popUpTo(0) {
-                                            inclusive = true
-                                        }
-
-                                        launchSingleTop = true
-                                    }
+                                    authViewModel.logout()
                                 }
                             )
                         }
@@ -317,6 +359,8 @@ class MainActivity : ComponentActivity() {
 
                                 studentViewModel =
                                     studentViewModel,
+
+                                canManage = isAdmin,
 
                                 onAddStudentClick = {
 
@@ -355,7 +399,20 @@ class MainActivity : ComponentActivity() {
 
                                 onProgressClick = {
                                     navController.navigate("progress")
+                                },
+
+                                showManageUsers = isAdmin,
+
+                                onManageUsersClick = {
+                                    navController.navigate("manage_users")
                                 }
+                            )
+                        }
+
+                        composable("manage_users") {
+
+                            ManageUsersScreen(
+                                authViewModel = authViewModel
                             )
                         }
 
@@ -365,6 +422,8 @@ class MainActivity : ComponentActivity() {
 
                                 subjectViewModel =
                                     subjectViewModel,
+
+                                canManage = isAdmin,
 
                                 onAddSubjectClick = {
 

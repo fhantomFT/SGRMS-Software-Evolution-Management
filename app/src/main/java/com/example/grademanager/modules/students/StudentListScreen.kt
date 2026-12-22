@@ -38,6 +38,7 @@ private val MaleBlue = Color(0xFF2563EB)
 @Composable
 fun StudentListScreen(
     studentViewModel: StudentViewModel,
+    canManage: Boolean,
     onAddStudentClick: () -> Unit,
     onEditStudentClick: (Int) -> Unit,
     onStudentClick: (Int) -> Unit
@@ -115,16 +116,19 @@ fun StudentListScreen(
 
         floatingActionButton = {
 
-            FloatingActionButton(
-                onClick = onAddStudentClick,
-                containerColor = SecondaryGold
-            ) {
+            if (canManage) {
 
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = null,
-                    tint = Color.White
-                )
+                FloatingActionButton(
+                    onClick = onAddStudentClick,
+                    containerColor = SecondaryGold
+                ) {
+
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = null,
+                        tint = Color.White
+                    )
+                }
             }
         }
 
@@ -196,6 +200,7 @@ fun StudentListScreen(
 
                     StudentCard(
                         student = student,
+                        canManage = canManage,
 
                         onClick = {
                             onStudentClick(
@@ -222,6 +227,7 @@ fun StudentListScreen(
 @Composable
 private fun StudentCard(
     student: Student,
+    canManage: Boolean,
     onClick: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit
@@ -343,29 +349,32 @@ private fun StudentCard(
                 }
             }
 
-            Column {
+            if (canManage) {
 
-                IconButton(
-                    onClick = onEdit
-                ) {
+                Column {
 
-                    Icon(
-                        imageVector =
-                            Icons.Default.Edit,
-                        contentDescription = null
-                    )
-                }
+                    IconButton(
+                        onClick = onEdit
+                    ) {
 
-                IconButton(
-                    onClick = onDelete
-                ) {
+                        Icon(
+                            imageVector =
+                                Icons.Default.Edit,
+                            contentDescription = null
+                        )
+                    }
 
-                    Icon(
-                        imageVector =
-                            Icons.Default.Delete,
-                        contentDescription = null,
-                        tint = ErrorRed
-                    )
+                    IconButton(
+                        onClick = onDelete
+                    ) {
+
+                        Icon(
+                            imageVector =
+                                Icons.Default.Delete,
+                            contentDescription = null,
+                            tint = ErrorRed
+                        )
+                    }
                 }
             }
         }

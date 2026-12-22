@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.filled.Analytics
+import androidx.compose.material.icons.filled.ManageAccounts
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.Card
@@ -30,7 +31,9 @@ import com.example.grademanager.ui.theme.SecondaryGold
 fun MoreScreen(
     onSubjectsClick: () -> Unit,
     onReportsClick: () -> Unit,
-    onProgressClick: () -> Unit
+    onProgressClick: () -> Unit,
+    showManageUsers: Boolean,
+    onManageUsersClick: () -> Unit
 ) {
 
     Scaffold(
@@ -91,6 +94,16 @@ fun MoreScreen(
                 icon = Icons.Default.TrendingUp,
                 onClick = onProgressClick
             )
+
+            if (showManageUsers) {
+
+                NavigationCard(
+                    title = "Manage Users",
+                    description = "Add or remove admin and teacher accounts",
+                    icon = Icons.Default.ManageAccounts,
+                    onClick = onManageUsersClick
+                )
+            }
         }
     }
 }
