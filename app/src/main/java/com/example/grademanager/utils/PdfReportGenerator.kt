@@ -8,6 +8,8 @@ import android.os.Environment
 import android.text.TextUtils
 import android.text.TextPaint
 import com.example.grademanager.data.entity.Student
+import com.example.grademanager.domain.Transcript
+import com.example.grademanager.domain.asPoints
 import java.io.File
 
 object PdfReportGenerator {

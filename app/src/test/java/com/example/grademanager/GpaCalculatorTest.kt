@@ -2,9 +2,9 @@ package com.example.grademanager
 
 import com.example.grademanager.data.entity.Grade
 import com.example.grademanager.data.entity.Subject
-import com.example.grademanager.utils.GpaCalculator
-import com.example.grademanager.utils.Letter
-import com.example.grademanager.utils.asPoints
+import com.example.grademanager.domain.GradeCalculator
+import com.example.grademanager.domain.Letter
+import com.example.grademanager.domain.asPoints
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -19,10 +19,28 @@ class GpaCalculatorTest {
         listOf(0 to Letter.F, 59 to Letter.F, 60 to Letter.D, 69 to Letter.D,
             70 to Letter.C, 79 to Letter.C, 80 to Letter.B, 89 to Letter.B,
             90 to Letter.A, 100 to Letter.A).forEach { (score, expected) ->
-            assertEquals(expected, GpaCalculator.letter(score.toDouble()))
+            assertEquals(expected, GradeCalculator.letter(score.toDouble()))
         }
-        assertEquals(Letter.B, GpaCalculator.letter(89.99))
+        assertEquals(Letter.B, GradeCalculator.letter(89.99))
         assertEquals(listOf(4, 3, 2, 1, 0), Letter.values().map { it.points })
+    }
+
+    @Test fun decimalScoresUseTheSameBandsForRatingsAndPoints() {
+        listOf(
+            Triple(59.99, "Needs Improvement", 0.0),
+            Triple(60.0, "Needs Improvement", 1.0),
+            Triple(69.99, "Needs Improvement", 1.0),
+            Triple(70.0, "Satisfactory", 2.0),
+            Triple(79.99, "Satisfactory", 2.0),
+            Triple(80.0, "Good", 3.0),
+            Triple(89.99, "Good", 3.0),
+            Triple(90.0, "Excellent", 4.0)
+        ).forEach { (score, rating, points) ->
+            assertEquals(rating, GradeCalculator.rating(score))
+            assertEquals(points, GradeCalculator.gradePoint(score)!!, 0.0)
+        }
+        assertNull(GradeCalculator.gradePoint(Double.NaN))
+        assertNull(GradeCalculator.gradePoint(100.01))
     }
 
     @Test fun defaultAndLimits() {
@@ -32,13 +50,13 @@ class GpaCalculatorTest {
     }
 
     @Test fun weightedTerm() {
-        val report = GpaCalculator.calculate(listOf(grade(1, 90.0), grade(2, 70.0)), subjects)
-        assertEquals(2.5, report.terms.single().gpa, 0.00001)
+        val report = GradeCalculator.calculate(listOf(grade(1, 90.0), grade(2, 70.0)), subjects)
+        assertEquals(2.5, report.terms.single().gpa!!, 0.00001)
         assertEquals("2.50", report.cgpa.asPoints())
     }
 
     @Test fun differentYearsAndTermsWeightedAcrossAllCredits() {
-        val report = GpaCalculator.calculate(listOf(grade(1, 90.0), grade(2, 50.0, "2"),
+        val report = GradeCalculator.calculate(listOf(grade(1, 90.0), grade(2, 50.0, "2"),
             grade(2, 80.0, year = "2026")), subjects)
         assertEquals(3, report.terms.size)
         assertEquals(7, report.credits)
@@ -47,12 +65,12 @@ class GpaCalculatorTest {
     }
 
     @Test fun emptyIsNotFailure() {
-        assertNull(GpaCalculator.calculate(emptyList(), subjects).cgpa)
-        assertEquals("0.00", GpaCalculator.calculate(listOf(grade(1, 0.0)), subjects).cgpa.asPoints())
+        assertNull(GradeCalculator.calculate(emptyList(), subjects).cgpa)
+        assertEquals("0.00", GradeCalculator.calculate(listOf(grade(1, 0.0)), subjects).cgpa.asPoints())
     }
 
     @Test fun invalidAndOrphanedRecordsAreReported() {
-        val report = GpaCalculator.calculate(listOf(grade(3, 88.0), grade(1, -1.0),
+        val report = GradeCalculator.calculate(listOf(grade(3, 88.0), grade(1, -1.0),
             grade(1, Double.NaN), grade(1, 101.0), grade(2, 60.0)), subjects)
         assertEquals(4, report.excluded)
         assertEquals("1.00", report.cgpa.asPoints())

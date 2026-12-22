@@ -33,11 +33,11 @@ import com.example.grademanager.viewmodel.SubjectViewModel
 import androidx.compose.ui.platform.LocalContext
 import com.example.grademanager.utils.PdfReportGenerator
 import android.content.Intent
-import com.example.grademanager.utils.GpaCalculator
-import com.example.grademanager.utils.asPoints
+import com.example.grademanager.domain.asPoints
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.horizontalScroll
 import androidx.core.content.FileProvider
+import com.example.grademanager.domain.GradeCalculator
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -84,7 +84,7 @@ fun StudentProgressDetailScreen(
         }
 
     val transcript = remember(studentGrades, subjects) {
-        GpaCalculator.calculate(studentGrades, subjects)
+        GradeCalculator.calculate(studentGrades, subjects)
     }
 
     val averageScore =
@@ -116,21 +116,7 @@ fun StudentProgressDetailScreen(
                     lowestGrade?.subjectId
         }?.subjectName ?: "-"
 
-    val performanceRating =
-        when {
-
-            averageScore >= 90 ->
-                "Excellent"
-
-            averageScore >= 80 ->
-                "Good"
-
-            averageScore >= 70 ->
-                "Satisfactory"
-
-            else ->
-                "Needs Improvement"
-        }
+    val performanceRating = GradeCalculator.rating(averageScore)
 
     val ratingColor =
         when {
@@ -518,20 +504,7 @@ fun StudentProgressDetailScreen(
                                 }?.subjectName
                                     ?: "Unknown"
 
-                            val rating = when {
-
-                                grade.score >= 90 ->
-                                    "Excellent"
-
-                                grade.score >= 80 ->
-                                    "Good"
-
-                                grade.score >= 70 ->
-                                    "Satisfactory"
-
-                                else ->
-                                    "Needs Improvement"
-                            }
+                            val rating = GradeCalculator.rating(grade.score)
 
                             ReportRow(
                                 subjectName,

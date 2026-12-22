@@ -9,7 +9,7 @@ import com.example.grademanager.data.database.DatabaseProvider
 import com.example.grademanager.data.entity.Grade
 import com.example.grademanager.data.entity.Student
 import com.example.grademanager.data.entity.Subject
-import com.example.grademanager.utils.GpaCalculator
+import com.example.grademanager.domain.GradeCalculator
 import com.example.grademanager.utils.PdfReportGenerator
 import org.junit.Assert.*
 import org.junit.Rule
@@ -46,7 +46,7 @@ class TranscriptTest {
         val grades = subjects.map { Grade(it.subjectId, 7, it.subjectId, 88.5, "Term 1", "2026") }
         val file = PdfReportGenerator.generateReportCard(instrumentation.targetContext,
             Student(7, "S7", "Alex", "M", "6A", "Active"),
-            GpaCalculator.calculate(grades, subjects), 88.5, "Good")
+            GradeCalculator.calculate(grades, subjects), 88.5, "Good")
         PdfRenderer(ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)).use {
             assertEquals(3, it.pageCount)
         }

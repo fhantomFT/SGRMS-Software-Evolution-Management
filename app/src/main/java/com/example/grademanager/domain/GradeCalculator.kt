@@ -1,4 +1,4 @@
-package com.example.grademanager.utils
+package com.example.grademanager.domain
 
 import com.example.grademanager.data.entity.Grade
 import com.example.grademanager.data.entity.Subject
@@ -10,27 +10,47 @@ data class CourseResult(val subject: Subject, val score: Double, val letter: Let
 
 data class TermResult(val year: String, val term: String, val courses: List<CourseResult>) {
     val credits = courses.sumOf { it.subject.creditHours }
-    val qualityPoints = courses.sumOf { it.subject.creditHours * it.letter.points }
-    val gpa = qualityPoints.toDouble() / credits
+    val gpa = GradeCalculator.gpa(courses)
 }
 
 data class Transcript(val terms: List<TermResult>, val excluded: Int) {
     val credits = terms.sumOf { it.credits }
-    val cgpa = if (credits == 0) null else terms.sumOf { it.qualityPoints }.toDouble() / credits
+    val cgpa = GradeCalculator.cgpa(terms)
 }
 
 fun Double?.asPoints() = this?.let { String.format(Locale.US, "%.2f", it) } ?: "—"
 
-object GpaCalculator {
-    // CR-02 Table 3.2a. Delegate this mapping to CR-01 when integrated.
-    fun letter(score: Double): Letter? = when {
-        score !in 0.0..100.0 -> null
+/** CR-01 ratings and CR-02 transcript bands (Table 3.2a) share the same cutoffs. */
+object GradeCalculator {
+    private fun band(score: Double): Letter = when {
         score >= 90 -> Letter.A
         score >= 80 -> Letter.B
         score >= 70 -> Letter.C
         score >= 60 -> Letter.D
         else -> Letter.F
     }
+
+    fun rating(score: Double): String = when (band(score)) {
+        Letter.A -> "Excellent"
+        Letter.B -> "Good"
+        Letter.C -> "Satisfactory"
+        Letter.D, Letter.F -> "Needs Improvement"
+    }
+
+    fun letter(score: Double): Letter? =
+        if (score in 0.0..100.0) band(score) else null
+
+    fun gradePoint(score: Double): Double? = letter(score)?.points?.toDouble()
+
+    fun gpa(courses: List<CourseResult>): Double? {
+        val credits = courses.sumOf { it.subject.creditHours }
+        if (credits == 0) return null
+        val points = courses.sumOf { it.subject.creditHours * it.letter.points }
+        return points.toDouble() / credits
+    }
+
+    // Weight every course directly, even when terms carry different credit totals.
+    fun cgpa(terms: List<TermResult>): Double? = gpa(terms.flatMap { it.courses })
 
     fun calculate(grades: List<Grade>, subjects: List<Subject>): Transcript {
         val byId = subjects.associateBy { it.subjectId }
