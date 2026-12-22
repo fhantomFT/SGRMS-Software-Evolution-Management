@@ -13,6 +13,24 @@ object DatabaseProvider {
         }
     }
 
+    val MIGRATION_4_5 = object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `users` (" +
+                        "`userId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`username` TEXT NOT NULL, " +
+                        "`role` TEXT NOT NULL, " +
+                        "`passwordHash` TEXT NOT NULL, " +
+                        "`salt` TEXT NOT NULL, " +
+                        "`iterations` INTEGER NOT NULL, " +
+                        "`algorithm` TEXT NOT NULL)"
+            )
+            db.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS `index_users_username` ON `users` (`username`)"
+            )
+        }
+    }
+
     @Volatile
     private var INSTANCE: AppDatabase? = null
 
@@ -28,7 +46,7 @@ object DatabaseProvider {
                     AppDatabase::class.java,
                     "sgrms_database"
                 )
-                    .addMigrations(MIGRATION_3_4)
+                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
                     .build()
 
             INSTANCE = instance
