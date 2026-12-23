@@ -42,6 +42,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.grademanager.data.entity.UserRole
+import com.example.grademanager.data.entity.UserSummary
 import com.example.grademanager.ui.theme.AverageCardColor
 import com.example.grademanager.ui.theme.BackgroundGray
 import com.example.grademanager.ui.theme.CardBorderColor
@@ -57,6 +59,7 @@ import com.example.grademanager.viewmodel.DashboardViewModel
 @Composable
 fun DashboardScreen(
     dashboardViewModel: DashboardViewModel,
+    currentUser: UserSummary?,
     onStudentsClick: () -> Unit,
     onSubjectsClick: () -> Unit,
     onGradesClick: () -> Unit,
@@ -75,6 +78,7 @@ fun DashboardScreen(
     ) {
 
         DashboardHeader(
+            currentUser = currentUser,
             onLogout = onLogout
         )
 
@@ -82,16 +86,19 @@ fun DashboardScreen(
             modifier = Modifier.padding(16.dp)
         ) {
 
-            OutlinedButton(
-                onClick = onSeedData,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Seed Demo Data")
-            }
+            if (currentUser?.role == UserRole.ADMIN) {
 
-            Spacer(
-                modifier = Modifier.height(24.dp)
-            )
+                OutlinedButton(
+                    onClick = onSeedData,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Seed Demo Data")
+                }
+
+                Spacer(
+                    modifier = Modifier.height(24.dp)
+                )
+            }
 
             Text(
                 text = "Quick Actions",
@@ -269,6 +276,7 @@ fun DashboardScreen(
 
 @Composable
 private fun DashboardHeader(
+    currentUser: UserSummary?,
     onLogout: () -> Unit
 ) {
 
@@ -330,7 +338,7 @@ private fun DashboardHeader(
         )
 
         Text(
-            text = "Administrator",
+            text = currentUser?.let { "${it.username} (${it.role.label})" }.orEmpty(),
             color = Color.White,
             style =
                 MaterialTheme.typography.headlineSmall,

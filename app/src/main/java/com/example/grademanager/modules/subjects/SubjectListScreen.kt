@@ -31,6 +31,7 @@ import com.example.grademanager.viewmodel.SubjectViewModel
 @Composable
 fun SubjectListScreen(
     subjectViewModel: SubjectViewModel,
+    canManage: Boolean,
     onAddSubjectClick: () -> Unit,
     onEditSubjectClick: (Int) -> Unit
 ) {
@@ -108,16 +109,19 @@ fun SubjectListScreen(
 
         floatingActionButton = {
 
-            FloatingActionButton(
-                onClick = onAddSubjectClick,
-                containerColor = SecondaryGold
-            ) {
+            if (canManage) {
 
-                Icon(
-                    Icons.Default.Add,
-                    contentDescription = null,
-                    tint = Color.White
-                )
+                FloatingActionButton(
+                    onClick = onAddSubjectClick,
+                    containerColor = SecondaryGold
+                ) {
+
+                    Icon(
+                        Icons.Default.Add,
+                        contentDescription = null,
+                        tint = Color.White
+                    )
+                }
             }
         }
 
@@ -184,6 +188,7 @@ fun SubjectListScreen(
 
                     SubjectCard(
                         subject = subject,
+                        canManage = canManage,
 
                         onEdit = {
                             onEditSubjectClick(
@@ -204,6 +209,7 @@ fun SubjectListScreen(
 @Composable
 private fun SubjectCard(
     subject: Subject,
+    canManage: Boolean,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -290,27 +296,30 @@ private fun SubjectCard(
                 }
             }
 
-            Column {
+            if (canManage) {
 
-                IconButton(
-                    onClick = onEdit
-                ) {
+                Column {
 
-                    Icon(
-                        Icons.Default.Edit,
-                        contentDescription = null
-                    )
-                }
+                    IconButton(
+                        onClick = onEdit
+                    ) {
 
-                IconButton(
-                    onClick = onDelete
-                ) {
+                        Icon(
+                            Icons.Default.Edit,
+                            contentDescription = null
+                        )
+                    }
 
-                    Icon(
-                        Icons.Default.Delete,
-                        contentDescription = null,
-                        tint = ErrorRed
-                    )
+                    IconButton(
+                        onClick = onDelete
+                    ) {
+
+                        Icon(
+                            Icons.Default.Delete,
+                            contentDescription = null,
+                            tint = ErrorRed
+                        )
+                    }
                 }
             }
         }

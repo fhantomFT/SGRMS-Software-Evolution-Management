@@ -9,12 +9,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material3.Button
@@ -24,8 +25,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -33,17 +32,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.grademanager.R
 import com.example.grademanager.ui.theme.BackgroundGray
 import com.example.grademanager.ui.theme.PrimaryNavy
 import com.example.grademanager.ui.theme.SecondaryGold
-import kotlinx.coroutines.launch
+import com.example.grademanager.viewmodel.AuthViewModel
 
 @Composable
 fun LoginScreen(
-    onLoginSuccess: () -> Unit
+    authViewModel: AuthViewModel
 ) {
+
+    val state by authViewModel.state.collectAsState()
+
+    // No accounts yet: the same form creates the first admin.
+    val setupMode = state.needsSetup == true
 
     var username by remember {
         mutableStateOf("")
@@ -53,11 +59,12 @@ fun LoginScreen(
         mutableStateOf("")
     }
 
-    val snackbarHostState = remember {
-        SnackbarHostState()
+    var confirmPassword by remember {
+        mutableStateOf("")
     }
 
-    val scope = rememberCoroutineScope()
+    val passwordsMatch =
+        !setupMode || password == confirmPassword
 
     Box(
         modifier = Modifier
@@ -123,8 +130,13 @@ fun LoginScreen(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .offset(y = 180.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(
+                    start = 24.dp,
+                    end = 24.dp,
+                    top = 180.dp,
+                    bottom = 24.dp
+                ),
 
             shape = RoundedCornerShape(28.dp),
 
@@ -142,7 +154,7 @@ fun LoginScreen(
             ) {
 
                 Text(
-                    text = "Welcome Back",
+                    text = if (setupMode) "Create Admin Account" else "Welcome Back",
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -152,7 +164,9 @@ fun LoginScreen(
                 )
 
                 Text(
-                    text = "Sign in to continue",
+                    text =
+                        if (setupMode) "First-time setup. Choose your own password."
+                        else "Sign in to continue",
                     color = Color.Gray
                 )
 
@@ -185,8 +199,48 @@ fun LoginScreen(
                         Text("Password")
                     },
                     singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 )
+
+                if (setupMode) {
+
+                    Spacer(
+                        modifier = Modifier.height(16.dp)
+                    )
+
+                    OutlinedTextField(
+                        value = confirmPassword,
+                        onValueChange = {
+                            confirmPassword = it
+                        },
+                        label = {
+                            Text("Confirm Password")
+                        },
+                        singleLine = true,
+                        isError = confirmPassword.isNotEmpty() && !passwordsMatch,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Password
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                state.message?.let { message ->
+
+                    Spacer(
+                        modifier = Modifier.height(12.dp)
+                    )
+
+                    Text(
+                        text = message,
+                        color = PrimaryNavy
+                    )
+                }
 
                 Spacer(
                     modifier = Modifier.height(28.dp)
@@ -195,22 +249,21 @@ fun LoginScreen(
                 Button(
                     onClick = {
 
-                        if (
-                            username == "admin" &&
-                            password == "admin123"
-                        ) {
-
-                            onLoginSuccess()
-
+                        if (setupMode) {
+                            authViewModel.createFirstAdmin(username, password)
                         } else {
-
-                            scope.launch {
-                                snackbarHostState.showSnackbar(
-                                    "Invalid Username or Password"
-                                )
-                            }
+                            authViewModel.login(username, password)
                         }
+
+                        password = ""
+                        confirmPassword = ""
                     },
+
+                    enabled = state.needsSetup != null &&
+                            !state.busy &&
+                            username.isNotBlank() &&
+                            password.isNotEmpty() &&
+                            passwordsMatch,
 
                     modifier = Modifier
                         .fillMaxWidth()
@@ -224,58 +277,15 @@ fun LoginScreen(
                 ) {
 
                     Text(
-                        text = "SIGN IN",
+                        text = when {
+                            state.busy -> "PLEASE WAIT..."
+                            setupMode -> "CREATE ACCOUNT"
+                            else -> "SIGN IN"
+                        },
                         fontWeight = FontWeight.Bold
                     )
                 }
             }
         }
-
-        // Demo Account Card
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = 24.dp),
-
-            shape = RoundedCornerShape(20.dp),
-
-            colors = CardDefaults.cardColors(
-                containerColor = Color.White
-            )
-        ) {
-
-            Column(
-                modifier = Modifier.padding(16.dp)
-            ) {
-
-                Text(
-                    text = "Demo Account",
-                    fontWeight = FontWeight.Bold,
-                    color = PrimaryNavy
-                )
-
-                Spacer(
-                    modifier = Modifier.height(8.dp)
-                )
-
-                Text(
-                    text = "Username: admin"
-                )
-
-                Text(
-                    text = "Password: admin123"
-                )
-            }
-        }
-
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier.align(
-                Alignment.BottomCenter
-            )
-        )
     }
 }
